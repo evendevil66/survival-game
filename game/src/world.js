@@ -9,7 +9,7 @@ const SPAWN = { x: WORLD.width / 2, y: WORLD.height / 2 };
 /** A patch of ground colour so the clearing reads as one meadow, not flat paint. */
 function makeGroundPatches(rng) {
   const patches = [];
-  for (let i = 0; i < 46; i += 1) {
+  for (let i = 0; i < 72; i += 1) {
     patches.push({
       x: range(rng, 0, WORLD.width),
       y: range(rng, 0, WORLD.height),
@@ -20,19 +20,21 @@ function makeGroundPatches(rng) {
   return patches;
 }
 
-/** Scattered tufts and flowers: decoration only, never gathered. */
+/** Scattered tufts, flowers, dirt patches and pebbles: decoration only, never gathered. */
 function makeDecor(rng, pond) {
   const decor = [];
-  for (let i = 0; i < 150; i += 1) {
+  for (let i = 0; i < 400; i += 1) {
     const x = range(rng, 30, WORLD.width - 30);
     const y = range(rng, 30, WORLD.height - 30);
     if (Math.hypot(x - pond.x, y - pond.y) < pond.radius + 30) continue;
     if (Math.hypot(x - SPAWN.x, y - SPAWN.y) < 90) continue;
+    const roll = rng();
+    const kind = roll < 0.45 ? 'tuft' : roll < 0.68 ? 'flower' : roll < 0.85 ? 'dirt' : 'pebble';
     decor.push({
-      kind: rng() < 0.62 ? 'tuft' : 'flower',
+      kind,
       x,
       y,
-      size: range(rng, 4, 9),
+      size: kind === 'dirt' ? range(rng, 10, 26) : range(rng, 4, 9),
       hue: rangeInt(rng, 0, 3),
     });
   }

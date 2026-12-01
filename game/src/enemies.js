@@ -1,7 +1,7 @@
 // The night's wolves and the day's slimes: how they spawn, approach, telegraph
 // a lunge and bite, and what they drop. Wolves keep clear of campfire light,
 // which is what makes a campfire a real answer to the night.
-import { ENEMIES, STRUCTURES, WORLD } from './config.js';
+import { ENEMIES, SCORE, STRUCTURES, WORLD } from './config.js';
 import { range } from './random.js';
 import { isNight } from './world.js';
 
@@ -191,7 +191,7 @@ function updateSlime(slime, state, dt) {
   collideEnemy(slime, state.structures);
 }
 
-/** Move every enemy one frame and resolve bites on the player. */
+/** Move every enemy one frame, resolve bites on the player, and let spike traps bite back. */
 export function updateEnemies(state, dt, onBite) {
   for (const enemy of state.enemies) {
     if (enemy.kind === 'wolf') updateWolf(enemy, state, dt);
@@ -199,9 +199,35 @@ export function updateEnemies(state, dt, onBite) {
     const distance = Math.hypot(state.player.x - enemy.x, state.player.y - enemy.y);
     if (distance < enemy.radius + 16 && enemy.biteCooldown <= 0) {
       enemy.biteCooldown = 1.1;
-      onBite(enemy.kind === 'wolf' ? ENEMIES.wolf.damage : ENEMIES.slime.damage);
+      onBite(enemy.kind === 'wolf' ? ENEMIES.wolf.damage : ENEMIES.slime.damage, enemy.kind);
+    }
+    // A spike trap fires once when an enemy steps on it, then breaks.
+    for (const trap of state.structures) {
+      if (trap.kind !== 'trap') continue;
+      if (Math.hypot(enemy.x - trap.x, enemy.y - trap.y) >= STRUCTURES.trap.radius + enemy.radius) continue;
+      trap.health = 0;
+      const died = damageEnemy(enemy, STRUCTURES.trap.damage);
+      state.labels.push({ x: trap.x, y: trap.y - 22, text: 'Spike trap! -2', color: '#ffd23c', life: 1.1, maxLife: 1.1 });
+      for (let i = 0; i < 8; i += 1) {
+        state.particles.push({
+          x: trap.x, y: trap.y,
+          vx: (state.rng() - 0.5) * 160, vy: -40 - state.rng() * 80,
+          life: 0.5, maxLife: 0.5, size: 2 + state.rng() * 2, color: '#ff6b5e',
+        });
+      }
+      if (died) {
+        const drops = enemyDrops(enemy);
+        for (const [item, count] of Object.entries(drops)) {
+          state.inventory[item] = (state.inventory[item] || 0) + count;
+        }
+        state.kills += 1;
+        state.score += SCORE.perKill;
+        state.labels.push({ x: enemy.x, y: enemy.y - 24, text: `+${SCORE.perKill}  Wolf down!`, color: '#ffd23c', life: 1.1, maxLife: 1.1 });
+      }
+      break;
     }
   }
+  state.structures = state.structures.filter((structure) => !(structure.kind === 'trap' && structure.health <= 0));
 }
 
 /** Hurt one enemy; returns true when it dies. */

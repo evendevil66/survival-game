@@ -90,7 +90,8 @@ export function resolveSwing(state) {
     }
   }
   if (nearestEnemy) {
-    const died = damageEnemy(nearestEnemy, swingDamage(player));
+    const damage = swingDamage(player);
+    const died = damageEnemy(nearestEnemy, damage);
     addBurst(state, nearestEnemy.x, nearestEnemy.y, '#ff6b5e', 8);
     if (died) {
       const drops = enemyDrops(nearestEnemy);
@@ -101,6 +102,8 @@ export function resolveSwing(state) {
       state.score += SCORE.perKill;
       addLabel(state, nearestEnemy.x, nearestEnemy.y - 24, `+${SCORE.perKill}  ${nearestEnemy.kind === 'wolf' ? 'Wolf down!' : 'Slime popped!'}`, '#ffd23c');
       addBurst(state, nearestEnemy.x, nearestEnemy.y, '#ffd23c', 10);
+    } else {
+      addLabel(state, nearestEnemy.x, nearestEnemy.y - 24, `-${damage}`, '#ff6b5e');
     }
     return 'hit';
   }

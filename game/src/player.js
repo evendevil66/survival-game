@@ -51,6 +51,14 @@ function collide(player, world, structures) {
   }
 }
 
+/** Aim at the mouse; the swing arc and the build point both follow this. */
+export function updateAim(player, camera) {
+  const mouse = mousePosition();
+  const worldMouseX = mouse.x + camera.x;
+  const worldMouseY = mouse.y + camera.y;
+  player.angle = Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
+}
+
 /** Move, sprint, aim and swing one frame. Returns true while the player swings. */
 export function updatePlayer(player, world, structures, camera, dt) {
   const move = moveVector();
@@ -62,10 +70,7 @@ export function updatePlayer(player, world, structures, camera, dt) {
   player.y += move.y * speed * dt;
   collide(player, world, structures);
 
-  const mouse = mousePosition();
-  const worldMouseX = mouse.x + camera.x;
-  const worldMouseY = mouse.y + camera.y;
-  player.angle = Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
+  updateAim(player, camera);
 
   if (player.swingCooldown > 0) player.swingCooldown -= dt;
   if (player.swingTimer > 0) {

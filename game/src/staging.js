@@ -28,15 +28,15 @@ function chopNearbyTrees(state, count) {
 }
 
 /** Put one wolf at a fixed offset from the player, mid-stalk. */
-function placeWolf(state, dx, dy) {
+function placeWolf(state, dx, dy, mode, modeTimer) {
   state.enemies.push({
     kind: 'wolf',
     x: state.player.x + dx,
     y: state.player.y + dy,
     health: 3,
     radius: 17,
-    mode: 'stalk',
-    modeTimer: 1,
+    mode: mode || 'stalk',
+    modeTimer: modeTimer === undefined ? 1 : modeTimer,
     angle: Math.atan2(-dy, -dx),
     lungeX: 0,
     lungeY: 0,
@@ -64,10 +64,33 @@ function placeSlime(state, dx, dy) {
   });
 }
 
+/** A long-lived "+1 Wood" label over a nearby tree, as if just gathered.
+ * The tree is picked in the clear lower part of the screen, away from the
+ * HUD bars and the toast pills, so the label reads at a glance. */
+function addGatherLabel(state) {
+  let nearest = null;
+  let nearestDistance = Infinity;
+  for (const node of state.world.nodes) {
+    if (node.kind !== 'tree' || node.amount <= 0) continue;
+    const distance = Math.hypot(node.x - state.player.x, node.y - state.player.y);
+    if (distance > 420) continue;
+    const screenX = node.x - state.player.x + 640;
+    const screenY = node.y - state.player.y + 400;
+    if (screenX < 80 || screenX > 1200 || screenY < 220 || screenY > 620) continue;
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearest = node;
+    }
+  }
+  if (!nearest) return;
+  state.labels.push({ x: nearest.x, y: nearest.y - 30, text: '+1 Wood', color: '#ffe9b0', life: 30, maxLife: 30 });
+}
+
 /** Set up the named scene on a fresh state. Returns the screen to show. */
 export function stageScene(state, name) {
   const { player, world } = state;
   if (name === 'night') {
+    world.day = 2;
     world.time = DAY.lengthSeconds * 0.78;
     world.raining = false;
     player.health = 78;
@@ -79,12 +102,17 @@ export function stageScene(state, name) {
     state.inventory.berry = 4;
     state.inventory.fibre = 5;
     state.inventory.meat = 2;
-    state.score = 145;
+    state.score = 260;
+    state.gathered = 58;
+    state.kills = 5;
+    state.crafted = 4;
     placeCampfireNear(state, 120, 60);
+    state.structures.push({ kind: 'trap', x: player.x + 200, y: player.y + 140, health: 30 });
     placeWolf(state, -260, -140);
     placeWolf(state, 300, -90);
-    placeWolf(state, 180, 200);
+    placeWolf(state, 180, 200, 'windup', 5);
     state.toasts = [];
+    state.hintStage = 2;
     return 'play';
   }
   if (name === 'craft') {
@@ -94,47 +122,64 @@ export function stageScene(state, name) {
     player.hunger = 81;
     player.stamina = 90;
     player.hasAxe = true;
+    player.hasTorch = true;
     state.inventory.wood = 14;
     state.inventory.stone = 9;
     state.inventory.berry = 6;
     state.inventory.fibre = 8;
+    state.inventory.meat = 3;
     state.score = 96;
     placeCampfireNear(state, 360, 90);
     state.structures.push({ kind: 'wall', x: player.x - 380, y: player.y - 120, health: 40 });
+    state.structures.push({ kind: 'trap', x: player.x + 200, y: player.y + 160, health: 30 });
     chopNearbyTrees(state, 3);
     placeSlime(state, 320, -60);
     state.craftOpen = true;
     state.toasts = [];
+    state.hintStage = 2;
     return 'play';
   }
   if (name === 'end') {
-    world.day = 3;
+    world.day = 4;
     world.time = DAY.lengthSeconds * 0.8;
     player.health = 0;
     player.hunger = 12;
     player.stamina = 20;
-    state.kills = 6;
-    state.crafted = 4;
-    state.gathered = 41;
-    state.score = 41 * 2 + 6 * 15 + 4 * 10;
+    state.kills = 11;
+    state.crafted = 7;
+    state.gathered = 68;
+    state.score = 68 * 2 + 11 * 15 + 7 * 10;
+    state.deathCause = 'Slain by a shadow wolf on Night 4';
+    state.bestDays = 4;
     state.toasts = [];
     return 'over';
   }
-  // The default scene is a bright midday in the clearing.
+  // The default scene is a bright midday in the clearing, on Day 2, with a
+  // campfire, a wall and a trap already built and a torch in hand.
+  world.day = 2;
   world.time = DAY.lengthSeconds * 0.25;
   world.raining = false;
   player.health = 88;
   player.hunger = 76;
   player.stamina = 95;
   player.hasAxe = true;
-  state.inventory.wood = 12;
-  state.inventory.stone = 8;
-  state.inventory.berry = 5;
-  state.inventory.fibre = 6;
-  state.score = 120;
+  player.hasTorch = true;
+  state.inventory.wood = 14;
+  state.inventory.stone = 10;
+  state.inventory.berry = 6;
+  state.inventory.fibre = 8;
+  state.inventory.meat = 2;
+  state.score = 210;
+  state.gathered = 58;
+  state.kills = 3;
+  state.crafted = 3;
   placeCampfireNear(state, 130, 80);
+  state.structures.push({ kind: 'wall', x: player.x + 220, y: player.y - 70, health: 40 });
+  state.structures.push({ kind: 'trap', x: player.x + 70, y: player.y + 150, health: 30 });
   chopNearbyTrees(state, 3);
   placeSlime(state, 330, -120);
+  addGatherLabel(state);
   state.toasts = [{ text: 'Gather wood and stone before nightfall', life: 5 }];
+  state.hintStage = 2;
   return 'play';
 }

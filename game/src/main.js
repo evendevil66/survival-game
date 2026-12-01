@@ -5,7 +5,7 @@ import { VIEW, WORLD } from './config.js';
 import { makeRng } from './random.js';
 import { attachInput, endFrame, keyDown, keyPressed, mouseClicked, mousePosition } from './input.js';
 import { createWorld, spawnPoint, updateWorld } from './world.js';
-import { campfireRegen, createPlayer, damagePlayer, eatFromInventory, isDead, startSwing, updatePlayer } from './player.js';
+import { campfireRegen, createPlayer, damagePlayer, eatFromInventory, isDead, startSwing, updateAim, updatePlayer } from './player.js';
 import { removeDeadEnemies, updateEnemies, updateSpawns } from './enemies.js';
 import { resolveSwing, updateEffects } from './gather.js';
 import { craftRecipe, recipes } from './craft.js';
@@ -59,6 +59,7 @@ function createState(seed) {
     helpOpen: false,
     selectedSlot: 0,
     bestDays: readBestDays(),
+    deathCause: '',
     view: { width: VIEW.width, height: VIEW.height },
     hintStage: 0,
     staged: false,
@@ -114,6 +115,13 @@ function updateCamera() {
   state.camera.y = Math.min(WORLD.height - state.view.height, Math.max(0, state.camera.y));
 }
 
+/** A craft result the player needs to hear about, as a toast. */
+function craftResultToast(result) {
+  if (result === 'blocked') toast('No room to build there — step aside', 3);
+  else if (result === 'nocamp') toast('Stand by a lit campfire to cook', 3);
+  else if (result === null) toast('Not enough resources for that', 3);
+}
+
 /** A click on a craft-menu row, or a number key, crafts that recipe. */
 function craftMenuClick() {
   const mouse = mousePosition();
@@ -124,9 +132,7 @@ function craftMenuClick() {
   recipes().forEach((recipe, index) => {
     const rowY = y + 84 + index * 64;
     if (mouse.x >= x + 16 && mouse.x <= x + width - 16 && mouse.y >= rowY && mouse.y <= rowY + 54) {
-      const result = craftRecipe(state, recipe.id);
-      if (result === 'blocked') toast('No room to build there — step aside', 3);
-      else if (result === null) toast('Not enough resources for that', 3);
+      craftResultToast(craftRecipe(state, recipe.id));
     }
   });
 }
@@ -148,12 +154,13 @@ function updatePlaying(dt) {
     return;
   }
   if (state.craftOpen) {
+    // The menu pauses the world, but the player can still re-aim so a
+    // second structure lands somewhere new instead of on the first.
+    updateAim(player, state.camera);
     if (mouseClicked()) craftMenuClick();
     for (let i = 0; i < recipes().length; i += 1) {
       if (keyPressed(`Digit${i + 1}`)) {
-        const result = craftRecipe(state, recipes()[i].id);
-        if (result === 'blocked') toast('No room to build there — step aside', 3);
-        else if (result === null) toast('Not enough resources for that', 3);
+        craftResultToast(craftRecipe(state, recipes()[i].id));
       }
     }
     return;
@@ -162,6 +169,7 @@ function updatePlaying(dt) {
   updateWorld(state.world, dt, state.rng);
   updatePlayer(player, state.world, state.structures, state.camera, dt);
   if (isDead(player)) {
+    if (player.hunger <= 0 && !state.deathCause) state.deathCause = 'Starved with an empty belly';
     endGame();
     return;
   }
@@ -170,12 +178,15 @@ function updatePlaying(dt) {
     if (startSwing(player)) resolveSwing(state);
   }
   updateSpawns(state, dt);
-  updateEnemies(state, dt, (damage) => {
+  updateEnemies(state, dt, (damage, kind) => {
     const died = damagePlayer(player, damage);
     state.particles.push({
       x: player.x, y: player.y, vx: 0, vy: -40, life: 0.4, maxLife: 0.4, size: 4, color: '#ff6b5e',
     });
-    if (died) endGame();
+    if (died) {
+      if (!state.deathCause) state.deathCause = kind === 'wolf' ? 'Slain by a shadow wolf' : 'Slain by a slime';
+      endGame();
+    }
   });
   if (state.screen !== 'play') return;
   removeDeadEnemies(state);
@@ -194,11 +205,15 @@ function updatePlaying(dt) {
   }
   for (const toastItem of state.toasts) toastItem.life -= dt;
   state.toasts = state.toasts.filter((toastItem) => toastItem.life > 0);
-  if (isDead(player)) endGame();
+  if (isDead(player)) {
+    if (player.hunger <= 0 && !state.deathCause) state.deathCause = 'Starved with an empty belly';
+    endGame();
+  }
 }
 
 /** The run is over: record the best days and show the ending screen. */
 function endGame() {
+  if (!state.deathCause) state.deathCause = 'The wild claims another';
   state.screen = 'over';
   if (state.world.day > state.bestDays) {
     state.bestDays = state.world.day;

@@ -225,7 +225,7 @@ function drawHelp(ctx) {
     ['WASD / Arrows', 'Move'],
     ['Mouse + Click / Space', 'Swing the axe: chop, mine, pick, fight'],
     ['Shift', 'Sprint (drains hunger faster)'],
-    ['C', 'Craft: campfire, torch, axe, wall, bandage'],
+    ['C', 'Craft: campfire, torch, axe, wall, bandage, spike trap, cooked meat'],
     ['1–6', 'Select inventory slot · E eats berries or meat'],
     ['P / Esc', 'Pause'],
     ['H', 'This help'],
@@ -301,6 +301,11 @@ function drawGameOver(ctx, state) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('The wild claims you', VIEW.width / 2, 220);
+  if (state.deathCause) {
+    ctx.fillStyle = '#ffb347';
+    ctx.font = '20px system-ui, sans-serif';
+    ctx.fillText(state.deathCause, VIEW.width / 2, 258);
+  }
   ctx.fillStyle = COLORS.hudText;
   ctx.font = '20px system-ui, sans-serif';
   const lines = [
@@ -310,6 +315,7 @@ function drawGameOver(ctx, state) {
     `Items crafted: ${state.crafted}`,
     `Resources gathered: ${state.gathered}`,
   ];
+  if (state.bestDays > 0) lines.push(`Best run: ${state.bestDays} ${state.bestDays === 1 ? 'day' : 'days'} survived`);
   lines.forEach((line, index) => {
     ctx.fillText(line, VIEW.width / 2, 300 + index * 36);
   });

@@ -37,10 +37,10 @@ export const PLAYER = {
 };
 
 export const NODES = {
-  tree: { kind: 'tree', yield: 'wood', amount: 4, regrowSeconds: 50, radius: 22, count: 95 },
-  rock: { kind: 'rock', yield: 'stone', amount: 3, regrowSeconds: 70, radius: 20, count: 42 },
-  bush: { kind: 'bush', yield: 'berry', amount: 3, regrowSeconds: 45, radius: 18, count: 34 },
-  grass: { kind: 'grass', yield: 'fibre', amount: 2, regrowSeconds: 30, radius: 12, count: 130 },
+  tree: { kind: 'tree', yield: 'wood', amount: 4, regrowSeconds: 50, radius: 22, count: 120 },
+  rock: { kind: 'rock', yield: 'stone', amount: 3, regrowSeconds: 70, radius: 20, count: 52 },
+  bush: { kind: 'bush', yield: 'berry', amount: 3, regrowSeconds: 45, radius: 18, count: 44 },
+  grass: { kind: 'grass', yield: 'fibre', amount: 2, regrowSeconds: 30, radius: 12, count: 180 },
 };
 
 export const ENEMIES = {
@@ -54,11 +54,14 @@ export const RECIPES = [
   { id: 'axe', name: 'Stone Axe', cost: { wood: 3, stone: 2 }, hint: 'Chop faster, hit harder' },
   { id: 'wall', name: 'Wooden Wall', cost: { wood: 4 }, hint: 'Blocks wolves; place it in their path' },
   { id: 'bandage', name: 'Bandage', cost: { fibre: 2, berry: 2 }, hint: 'Heals 30 health right away' },
+  { id: 'trap', name: 'Spike Trap', cost: { wood: 3, stone: 2 }, hint: 'Wolves that step on it take 2 damage' },
+  { id: 'cook', name: 'Cooked Meat', cost: { meat: 1 }, hint: 'Cook meat at a campfire; restores 40 hunger and 15 health' },
 ];
 
 export const STRUCTURES = {
   campfire: { lightRadius: 240, scareRadius: 210, radius: 20, health: 60 },
   wall: { radius: 18, health: 40 },
+  trap: { radius: 20, health: 30, damage: 2 },
 };
 
 export const SCORE = {
@@ -95,8 +98,8 @@ export const COLORS = {
   playerCloakDark: '#3a556e',
   playerHood: '#5d7f9e',
   playerSkin: '#e8c39a',
-  wolf: '#3a3a44',
-  wolfDark: '#2b2b33',
+  wolf: '#464652',
+  wolfDark: '#33333d',
   wolfEye: '#ffb347',
   slime: '#7ec850',
   slimeDark: '#5da83a',

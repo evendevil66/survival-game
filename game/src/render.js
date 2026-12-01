@@ -57,10 +57,18 @@ function drawGround(ctx, state, camera) {
       ctx.moveTo(x + 4, y);
       ctx.lineTo(x + 6, y - decor.size);
       ctx.stroke();
-    } else {
+    } else if (decor.kind === 'flower') {
       const petals = ['#e8a0b4', '#f2d06b', '#ffffff', '#c9a0e8'][decor.hue];
       circle(ctx, x, y, 3, petals);
       circle(ctx, x, y, 1.5, '#e8b13c');
+    } else if (decor.kind === 'dirt') {
+      ctx.fillStyle = 'rgba(122, 94, 60, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, decor.size, decor.size * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      circle(ctx, x, y, decor.size * 0.4, '#9a9aa2');
+      circle(ctx, x + 3, y + 2, decor.size * 0.3, '#7f7f88');
     }
   }
 }
@@ -174,9 +182,25 @@ function drawPlayer(ctx, player, x, y, elapsed) {
   }
 }
 
+function drawTrap(ctx, structure, x, y) {
+  circle(ctx, x, y, 15, '#5d4126');
+  circle(ctx, x, y, 12, '#3d2b18');
+  ctx.fillStyle = '#d8d8de';
+  for (let i = 0; i < 5; i += 1) {
+    const angle = (i * Math.PI * 2) / 5 - Math.PI / 2;
+    const bx = x + Math.cos(angle) * 9;
+    const by = y + Math.sin(angle) * 9;
+    const tx = x + Math.cos(angle) * 3;
+    const ty = y + Math.sin(angle) * 3;
+    polygon(ctx, [[bx - 2.5, by], [bx + 2.5, by], [tx, ty]], '#d8d8de');
+  }
+  circle(ctx, x, y, 3, '#8d8d94');
+}
+
 function drawWolf(ctx, wolf, x, y, elapsed) {
+  const winding = wolf.mode === 'windup';
   const flash = wolf.flash > 0;
-  const body = flash ? '#ff8a7a' : COLORS.wolf;
+  const body = winding ? '#ff5a3c' : flash ? '#ff8a7a' : COLORS.wolf;
   const wobble = Math.sin(elapsed * 8 + wolf.wobble) * 2;
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath();
@@ -184,22 +208,61 @@ function drawWolf(ctx, wolf, x, y, elapsed) {
   ctx.fill();
   const hx = Math.cos(wolf.angle);
   const hy = Math.sin(wolf.angle);
+  const px = -hy;
+  const py = hx;
+  // Tail, wagging behind the body.
+  const tailWag = Math.sin(elapsed * 6 + wolf.wobble) * 4;
+  polygon(ctx, [
+    [x - hx * 14 + px * 4, y - hy * 14 + py * 4],
+    [x - hx * 30 + px * 6 + tailWag * px, y - hy * 30 + py * 6 + tailWag * py],
+    [x - hx * 14 - px * 4, y - hy * 14 - py * 4],
+  ], COLORS.wolfDark);
+  // Body, with a pale back highlight so the shape reads at night.
   ctx.fillStyle = body;
   ctx.beginPath();
   ctx.ellipse(x, y + wobble * 0.4, 18, 11, wolf.angle, 0, Math.PI * 2);
   ctx.fill();
-  circle(ctx, x + hx * 16, y + hy * 16, 10, body);
-  polygon(ctx, [[x + hx * 14 - hy * 6, y + hy * 14 + hx * 6], [x + hx * 22 - hy * 9, y + hy * 22 + hx * 9], [x + hx * 20 - hy * 2, y + hy * 20 + hx * 2]], body);
-  polygon(ctx, [[x + hx * 14 + hy * 6, y + hy * 14 - hx * 6], [x + hx * 22 + hy * 9, y + hy * 22 - hx * 9], [x + hx * 20 + hy * 2, y + hy * 20 - hx * 2]], body);
-  const ex = x + hx * 20;
-  const ey = y + hy * 20;
-  circle(ctx, ex - hy * 4, ey + hx * 4, 2.2, COLORS.wolfEye);
-  circle(ctx, ex + hy * 4, ey - hx * 4, 2.2, COLORS.wolfEye);
-  if (wolf.mode === 'windup') {
-    ctx.strokeStyle = 'rgba(255, 80, 60, 0.9)';
-    ctx.lineWidth = 2;
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  ctx.beginPath();
+  ctx.ellipse(x - hx * 2, y - 3 + wobble * 0.4, 12, 5, wolf.angle, 0, Math.PI * 2);
+  ctx.fill();
+  // Head, ears and snout.
+  const headX = x + hx * 16;
+  const headY = y + hy * 16;
+  circle(ctx, headX, headY, 10, body);
+  for (const side of [-1, 1]) {
+    polygon(ctx, [
+      [headX + px * side * 4 - hx * 3, headY + py * side * 4 - hy * 3],
+      [headX + px * side * 11 - hx * 7, headY + py * side * 11 - hy * 7],
+      [headX + px * side * 8 + hx * 2, headY + py * side * 8 + hy * 2],
+    ], body);
+  }
+  polygon(ctx, [
+    [headX + px * 5, headY + py * 5],
+    [headX + hx * 12, headY + hy * 12],
+    [headX - px * 5, headY - py * 5],
+  ], body);
+  // Glowing eyes, each with a soft halo; they flare while winding up.
+  const eyeX = headX + hx * 4;
+  const eyeY = headY + hy * 4;
+  for (const side of [-1, 1]) {
+    const ex = eyeX + px * side * 4;
+    const ey = eyeY + py * side * 4;
+    const halo = ctx.createRadialGradient(ex, ey, 0, ex, ey, winding ? 9 : 6);
+    halo.addColorStop(0, 'rgba(255, 179, 71, 0.9)');
+    halo.addColorStop(1, 'rgba(255, 179, 71, 0)');
+    ctx.fillStyle = halo;
     ctx.beginPath();
-    ctx.arc(x, y, 26, 0, Math.PI * 2);
+    ctx.arc(ex, ey, winding ? 9 : 6, 0, Math.PI * 2);
+    ctx.fill();
+    circle(ctx, ex, ey, winding ? 2.8 : 2.2, COLORS.wolfEye);
+  }
+  // The lunge telegraph: a pulsing red ring while the wolf winds up.
+  if (winding) {
+    ctx.strokeStyle = 'rgba(255, 80, 60, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y, 26 + Math.sin(elapsed * 18) * 3, 0, Math.PI * 2);
     ctx.stroke();
   }
 }
@@ -324,6 +387,7 @@ export function renderWorld(ctx, state) {
     const y = structure.y - camera.y;
     drawables.push({ y: structure.y, draw: () => {
       if (structure.kind === 'campfire') drawCampfire(ctx, structure, x, y, state.elapsed);
+      else if (structure.kind === 'trap') drawTrap(ctx, structure, x, y);
       else drawWall(ctx, structure, x, y);
     } });
   }

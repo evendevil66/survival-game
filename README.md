@@ -16,7 +16,9 @@ outlast the night, when shadow wolves hunt.
   berries and fibre, and fight wolves and slimes.
 - **C** — crafting: a campfire (light that scares wolves and heals you
   nearby), a torch (portable light), a stone axe (faster chopping, harder
-  hits), a wooden wall (blocks wolves), a bandage (heals 30 health).
+  hits), a wooden wall (blocks wolves), a bandage (heals 30 health), a spike
+  trap (wolves that step on it take damage), and cooked meat (cook meat at a
+  lit campfire to restore 40 hunger and 15 health).
 - **1–6** — select an inventory slot. **E** eats berries or meat from the
   selected slot.
 - **P / Esc** — pause. **H** — help. **R** — restart after game over.
@@ -30,7 +32,10 @@ only comes back near a lit campfire or from a bandage — spending one resource
 to save another is the whole game.
 
 Score is 100 per day survived, plus 2 per resource gathered, 15 per enemy
-defeated and 10 per item crafted.
+defeated and 10 per item crafted. Wolves hunt at night and keep clear of
+campfire light — but a spike trap on their path still bites, and meat cooked
+at a campfire feeds you better than raw meat. The game-over screen tells you
+what killed you and your best run so far.
 
 ## Running it
 

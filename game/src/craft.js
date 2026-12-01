@@ -4,6 +4,7 @@
 // health back.
 import { RECIPES, SCORE, STRUCTURES } from './config.js';
 import { inPond } from './world.js';
+import { healPlayer } from './player.js';
 import { addLabel } from './gather.js';
 
 /** The recipe list, in menu order. */
@@ -44,9 +45,10 @@ function placeable(world, structures, x, y) {
 }
 
 /**
- * Craft a recipe. Campfires and walls are placed in the world; torches and
- * axes are carried; a bandage heals at once. Returns a short result for the
- * toast line, or null when the craft cannot happen.
+ * Craft a recipe. Campfires, walls and traps are placed in the world;
+ * torches and axes are carried; a bandage heals at once; cooked meat needs
+ * a lit campfire nearby and restores hunger and health at once. Returns a
+ * short result for the toast line, or null when the craft cannot happen.
  */
 export function craftRecipe(state, recipeId) {
   const recipe = RECIPES.find((entry) => entry.id === recipeId);
@@ -55,14 +57,28 @@ export function craftRecipe(state, recipeId) {
   const { player, world, structures } = state;
   if (recipeId === 'axe' && player.hasAxe) return null;
   if (recipeId === 'torch' && player.hasTorch) return null;
-  if (recipeId === 'campfire' || recipeId === 'wall') {
+  if (recipeId === 'cook') {
+    let nearFire = false;
+    for (const structure of structures) {
+      if (structure.kind === 'campfire' && Math.hypot(player.x - structure.x, player.y - structure.y) < 150) {
+        nearFire = true;
+        break;
+      }
+    }
+    if (!nearFire) return 'nocamp';
+    spend(state.inventory, recipe);
+    player.hunger = Math.min(100, player.hunger + 40);
+    healPlayer(player, 15);
+  } else if (recipeId === 'campfire' || recipeId === 'wall' || recipeId === 'trap') {
     const point = placePoint(player);
     if (!placeable(world, structures, point.x, point.y)) return 'blocked';
     spend(state.inventory, recipe);
     if (recipeId === 'campfire') {
       structures.push({ kind: 'campfire', x: point.x, y: point.y, health: STRUCTURES.campfire.health, lit: true });
-    } else {
+    } else if (recipeId === 'wall') {
       structures.push({ kind: 'wall', x: point.x, y: point.y, health: STRUCTURES.wall.health });
+    } else {
+      structures.push({ kind: 'trap', x: point.x, y: point.y, health: STRUCTURES.trap.health });
     }
   } else if (recipeId === 'torch') {
     spend(state.inventory, recipe);
